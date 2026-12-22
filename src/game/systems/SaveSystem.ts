@@ -1,12 +1,20 @@
+import { CropId } from '../config';
+
 export type SaveData = {
   day: number;
-  crops: number;
+  crops: Partial<Record<CropId, number>>;
   gold: number;
   soil: { x: number; y: number }[];
-  plants: { x: number; y: number; stage: number; daysInStage: number }[];
+  plants: {
+    type: CropId;
+    x: number;
+    y: number;
+    stage: number;
+    daysInStage: number;
+  }[];
 };
 
-const SAVE_KEY = 'farm-save-v1';
+const SAVE_KEY = 'farm-save-v2';
 
 export const SaveSystem = {
   save(data: SaveData) {

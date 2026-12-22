@@ -1,10 +1,12 @@
 import { Input, Scene, Tilemaps } from 'phaser';
-import { DIRT_TILE, CAMERA_PADDING } from '../config';
+import { DIRT_TILE, CAMERA_PADDING, CROP_IDS, type CropId } from '../config';
 import { CropSystem } from '../systems/CropSystem';
 import { PlayerController } from '../systems/PlayerController';
 import { Inventory } from '../systems/Inventory';
 import { TimeSystem } from '../systems/TimeSystem';
 import { SaveSystem } from '../systems/SaveSystem';
+
+const SEED_KEYS_NAMES = ['ONE', 'TWO', 'THREE', 'FOUR'];
 
 export class Game extends Scene {
   private ground!: Tilemaps.TilemapLayer;
@@ -14,6 +16,8 @@ export class Game extends Scene {
   private tillKey!: Input.Keyboard.Key;
   private actKey!: Input.Keyboard.Key;
   private sellKey!: Input.Keyboard.Key;
+  private seedKeys: Input.Keyboard.Key[] = [];
+  private selectedCrop: CropId = 'carrot';
 
   private inventory!: Inventory;
 
@@ -53,13 +57,22 @@ export class Game extends Scene {
     this.player.update(delta);
     this.keepPlayerInsideMap();
     this.handleFarmingInput();
+    this.handleSeedSelection();
     this.handleSellInput();
+  }
+
+  private handleSeedSelection() {
+    this.seedKeys.forEach((key, i) => {
+      if (!Input.Keyboard.JustDown(key)) return;
+      this.selectedCrop = CROP_IDS[i];
+      this.registry.set('selectedCrop', this.selectedCrop);
+    });
   }
 
   private saveGame() {
     SaveSystem.save({
       day: this.clock.getDay(),
-      crops: this.inventory.crops,
+      crops: this.inventory.getHarvest(),
       gold: this.inventory.gold,
       soil: this.ground
         .filterTiles((tile: Tilemaps.Tile) => tile.index === DIRT_TILE)
@@ -94,6 +107,9 @@ export class Game extends Scene {
     this.tillKey = keyboard.addKey('SPACE');
     this.actKey = keyboard.addKey('E');
     this.sellKey = keyboard.addKey('S');
+
+    this.seedKeys = CROP_IDS.map((_, i) => keyboard.addKey(SEED_KEYS_NAMES[i]));
+    this.registry.set('selectedCrops', this.selectedCrop);
   }
 
   private setupCamera() {
@@ -120,11 +136,13 @@ export class Game extends Scene {
       this.saveGame();
     }
     if (Input.Keyboard.JustDown(this.actKey)) {
-      if (this.crops.tryHarvest(tile.x, tile.y)) {
-        this.inventory.addCrop();
+      const harvested = this.crops.tryHarvest(tile.x, tile.y);
+      if (harvested) {
+        this.inventory.addCrop(harvested);
       } else {
-        this.crops.tryPlant(tile.x, tile.y);
+        this.crops.tryPlant(tile.x, tile.y, this.selectedCrop);
       }
+
       this.saveGame();
     }
   }

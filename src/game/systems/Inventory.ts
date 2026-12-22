@@ -1,9 +1,14 @@
 import { Data } from 'phaser';
-import { CROP_SELL_PRICE } from '../config';
+import { CROP_IDS, CROP_TYPES, type CropId } from '../config';
+
+export type Harvest = Record<CropId, number>;
+
+const emptyHarvest = (): Harvest =>
+  Object.fromEntries(CROP_IDS.map((id) => [id, 0])) as Harvest;
 
 export class Inventory {
   private registry: Data.DataManager;
-  private cropCount = 0;
+  private harvested: Harvest = emptyHarvest();
   private goldCount = 0;
 
   constructor(registry: Data.DataManager) {
@@ -11,34 +16,42 @@ export class Inventory {
     this.publish();
   }
 
-  get crops() {
-    return this.cropCount;
+  /** Total crops of every type. */
+  get crops(): number {
+    return CROP_IDS.reduce((sum, id) => sum + this.harvested[id], 0);
   }
 
-  get gold() {
+  get gold(): number {
     return this.goldCount;
   }
 
-  addCrop() {
-    this.cropCount++;
+  getHarvest(): Harvest {
+    return { ...this.harvested };
+  }
+
+  addCrop(type: CropId) {
+    this.harvested[type]++;
     this.publish();
   }
 
   sellAll() {
-    this.goldCount += this.cropCount * CROP_SELL_PRICE;
-    this.cropCount = 0;
+    for (const id of CROP_IDS) {
+      this.goldCount += this.harvested[id] * CROP_TYPES[id].sellPrice;
+    }
+    this.harvested = emptyHarvest();
     this.publish();
   }
 
-  load(crops: number, gold: number) {
-    this.cropCount = crops;
+  load(harvested: Partial<Harvest>, gold: number) {
+    this.harvested = { ...emptyHarvest(), ...harvested };
     this.goldCount = gold;
     this.publish();
   }
 
   /** Share the numbers through Phaser's registry so any scene (like a HUD) can read them. */
   private publish() {
-    this.registry.set('crops', this.cropCount);
+    this.registry.set('harvest', this.getHarvest());
+    this.registry.set('crops', this.crops);
     this.registry.set('gold', this.goldCount);
   }
 }

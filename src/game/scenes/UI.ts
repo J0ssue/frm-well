@@ -1,4 +1,5 @@
 import { GameObjects, Scene } from 'phaser';
+import { CROP_IDS, CROP_TYPES, type CropId } from '../config';
 
 export class UI extends Scene {
   private label!: GameObjects.Text;
@@ -24,6 +25,11 @@ export class UI extends Scene {
     const day = this.registry.get('day') ?? 1;
     const crops = this.registry.get('crops') ?? 0;
     const gold = this.registry.get('gold') ?? 0;
-    this.label.setText(`Day ${day}   Crops: ${crops}   Gold: ${gold}`);
+    const selected: CropId = this.registry.get('selectedCrop') ?? 'carrot';
+
+    this.label.setText(
+      `Day ${day}   Crops: ${crops}   Gold: ${gold}\n` +
+        `Planting: ${CROP_TYPES[selected].name} (keys 1-${CROP_IDS.length})`,
+    );
   }
 }
