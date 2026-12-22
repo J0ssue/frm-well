@@ -1,12 +1,12 @@
 import { GameObjects, Scene, Types } from 'phaser';
-import { PLAYER_SPEED } from '../config';
+import { PLAYER_SPEED, PLAYER_FRAME } from '../config';
 
 export class PlayerController {
-  readonly sprite: GameObjects.Rectangle;
+  readonly sprite: GameObjects.Image;
   private cursors: Types.Input.Keyboard.CursorKeys;
 
   constructor(scene: Scene, x: number, y: number) {
-    this.sprite = scene.add.rectangle(x, y, 12, 12, 0xf2c14e).setDepth(5);
+    this.sprite = scene.add.image(x, y, 'characters', PLAYER_FRAME).setDepth(5);
     this.cursors = scene.input.keyboard!.createCursorKeys();
   }
 

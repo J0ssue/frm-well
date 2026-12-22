@@ -7,6 +7,7 @@ import {
   DIRT_TILE,
   TILE_SIZE,
 } from '../config';
+import type { SaveData } from './SaveSystem';
 
 type Crop = { rect: GameObjects.Rectangle; stage: number; daysInStage: number };
 
@@ -34,19 +35,33 @@ export class CropSystem {
 
   /** Returns true if a new crop was planted. */
   tryPlant(tx: number, ty: number): boolean {
-    const key = this.keyOf(tx, ty);
-    if (this.crops.has(key)) return false;
+    if (this.crops.has(this.keyOf(tx, ty))) return false;
     if (this.ground.getTileAt(tx, ty)?.index !== DIRT_TILE) return false;
 
+    this.spawn(tx, ty, 0, 0);
+    return true;
+  }
+
+  getPlants(): SaveData['plants'] {
+    return [...this.crops.entries()].map(([key, crop]) => {
+      const [x, y] = key.split(',').map(Number);
+      return { x, y, stage: crop.stage, daysInStage: crop.daysInStage };
+    });
+  }
+
+  loadPlants(plants: SaveData['plants']) {
+    for (const p of plants) this.spawn(p.x, p.y, p.stage, p.daysInStage);
+  }
+
+  private spawn(tx: number, ty: number, stage: number, daysInStage: number) {
     const rect = this.scene.add.rectangle(
       tx * TILE_SIZE + TILE_SIZE / 2,
       ty * TILE_SIZE + TILE_SIZE / 2,
-      CROP_SIZES[0],
-      CROP_SIZES[0],
-      CROP_COLORS[0],
+      CROP_SIZES[stage],
+      CROP_SIZES[stage],
+      CROP_COLORS[stage],
     );
-    this.crops.set(key, { rect, stage: 0, daysInStage: 0 });
-    return true;
+    this.crops.set(this.keyOf(tx, ty), { rect, stage, daysInStage });
   }
 
   private onNewDay() {

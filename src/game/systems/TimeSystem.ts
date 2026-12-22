@@ -16,6 +16,15 @@ export class TimeSystem {
     });
   }
 
+  getDay(): number {
+    return this.day;
+  }
+
+  setDay(day: number) {
+    this.day = day;
+    this.scene.registry.set('day', this.day);
+  }
+
   private nextDay() {
     this.day++;
     this.scene.registry.set('day', this.day);

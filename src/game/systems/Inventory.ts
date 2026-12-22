@@ -30,6 +30,12 @@ export class Inventory {
     this.publish();
   }
 
+  load(crops: number, gold: number) {
+    this.cropCount = crops;
+    this.goldCount = gold;
+    this.publish();
+  }
+
   /** Share the numbers through Phaser's registry so any scene (like a HUD) can read them. */
   private publish() {
     this.registry.set('crops', this.cropCount);
